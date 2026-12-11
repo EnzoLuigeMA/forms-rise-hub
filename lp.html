@@ -2646,7 +2646,10 @@ async function savePartialLead() {
     utm_source: params.get('utm_source') || null,
     utm_medium: params.get('utm_medium') || null,
     utm_campaign: params.get('utm_campaign') || null,
+    utm_term: params.get('utm_term') || null,
+    utm_content: params.get('utm_content') || null,
     fbclid: params.get('fbclid') || null,
+    gclid: params.get('gclid') || null,
     entry_point: 'landing_page',
     id_origem: 'LP-IA'
   };
@@ -2708,7 +2711,10 @@ async function finalizeLead(classification, score, extraObs) {
     utm_source: params.get('utm_source') || null,
     utm_medium: params.get('utm_medium') || null,
     utm_campaign: params.get('utm_campaign') || null,
-    fbclid: params.get('fbclid') || null
+    utm_term: params.get('utm_term') || null,
+    utm_content: params.get('utm_content') || null,
+    fbclid: params.get('fbclid') || null,
+    gclid: params.get('gclid') || null
   });
   savedPayload = fullPayload;
 
