@@ -1135,7 +1135,19 @@ function calculateLeadScore() {
 function isLowQualification() {
   const volume = document.querySelector('input[name="volume"]:checked')?.value;
   const ticket = document.querySelector('input[name="ticket"]:checked')?.value;
-  return volume === 'nao_vende' || ticket === 'ate_500';
+  // 11/12/2026: operação pequena com ticket até R$2.000 também não sustenta CAC pago
+  const pequenoTicketBaixo = volume === 'ate_20' && ticket === '500_2000';
+  return volume === 'nao_vende' || ticket === 'ate_500' || pequenoTicketBaixo;
+}
+
+// 11/12/2026: só conta como Lead p/ a Meta (pixel + CAPI) quem é ICP de verdade,
+// para o algoritmo não aprender a trazer lead morno. O resto vira evento custom.
+function isQualifiedForMeta(score) {
+  const volume = document.querySelector('input[name="volume"]:checked')?.value;
+  const ticket = document.querySelector('input[name="ticket"]:checked')?.value;
+  const volumeOk = ['20_50', '50_100', 'mais_100'].includes(volume);
+  const ticketOk = ['2000_10k', 'mais_10k'].includes(ticket);
+  return (volumeOk && ticketOk) || (score && score.score > 100);
 }
 
 function updateProgress() {
@@ -1575,6 +1587,13 @@ document.getElementById('btnSubmit').addEventListener('click', async () => {
       return;
     }
 
+    // MORNO (passou do filtro mas não é ICP): salva e agradece, mas NÃO ensina a Meta (sem Lead/CAPI)
+    if (!isQualifiedForMeta(score)) {
+      if (typeof fbq === 'function') fbq('trackCustom', 'LeadMorno', { lead_score: score.score });
+      showThankYou(payload.nome.split(' ')[0], payload.email, payload.whatsapp, null, false);
+      return;
+    }
+
     // QUALIFICADO: Meta Conversions API (server-side) + Pixel (em showThankYou) com event_id compartilhado p/ dedupe
     const eventId = 'lead_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
     sendMetaConversionEvent(payload, eventId);
@@ -1585,6 +1604,11 @@ document.getElementById('btnSubmit').addEventListener('click', async () => {
     if (lowQual) {
       if (typeof fbq === 'function') fbq('trackCustom', 'LeadDesqualificado', { motivo: 'baixa_qualificacao' });
       blockLowQualification();
+      return;
+    }
+    if (!isQualifiedForMeta(score)) {
+      if (typeof fbq === 'function') fbq('trackCustom', 'LeadMorno', { lead_score: score.score });
+      showThankYou(payload.nome.split(' ')[0], payload.email, payload.whatsapp, null, false);
       return;
     }
     const eventId = 'lead_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
@@ -1691,12 +1715,12 @@ async function sendMetaConversionEvent(lead, eventId) {
   }
 }
 
-function showThankYou(firstName, email, phone, eventId) {
+function showThankYou(firstName, email, phone, eventId, contaParaMeta = true) {
   // Marcar localmente para bloquear re-preenchimento
   markLocalDuplicate();
   
   // Meta Pixel — Lead event com Advanced Matching e event_id para deduplicação com CAPI
-  if (typeof fbq === 'function') {
+  if (contaParaMeta && typeof fbq === 'function') {
     // Recuperar orçamento para value
     const orc = document.getElementById('orcamento')?.value;
     const leadValue = orc === 'acima_5000' ? 5000 : orc === '3500_5000' ? 3500 : orc === '2000_3500' ? 2000 : orc === '1000_2000' ? 1000 : 0;
