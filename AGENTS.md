@@ -26,3 +26,9 @@
 - `/lp2`: link "Serviços" no topo (≥480px) e rodapé com todos os links. `/form` (index.html): barra `.site-nav` (Serviços · Sofia IA · Como funciona) e rodapé `.site-foot` dentro de `.form-wrapper` (o body é flex em linha, fora dele vira coluna ao lado do form).
 - Novos: `sitemap.xml` (11 URLs em form.risehub.com.br) e `robots.txt`. Cache: `servico.css?v=3`, `servico.js?v=2`.
 - Verificado local (playwright-core + Chrome headless) em 360/1280: sem scroll horizontal nas páginas novas (o `/lp2` já tinha 12px de overflow em 360px antes, pré-existente, em `.section-head`/`.timeline-*`), 1 h1, menu abre/fecha, 0 erros de JS além do 501 local do `/api/meta-capi`.
+- **DNS RESOLVIDO (24/11 ~16:30 UTC):** no hPanel, o ALIAS `form → form.risehub.com.br.cdn.hstgr.net` (CDN Hostinger, desligado via API antes) foi apagado e criado `CNAME form → cname.vercel-dns.com`. Vercel `configuredBy: CNAME`, sem misconfigured. Certificado da Vercel reemitido (`issue_cert`, autoRenew, vence 2027-02-22) porque o antigo vencia no mesmo dia. form.risehub.com.br passa a servir direto da Vercel; o `.htaccess` 302 na Hostinger fica inerte.
+
+## 2026-12-11 — UTMs dos anúncios → CRM Chronos
+- Campanha Meta ativa "RISE | Leads Site | Pixel Lead | dez-26" (conta RISE HUB - CA, início 11/12): 90 anúncios, url_tags `utm_source=meta&utm_medium=paid&utm_campaign=rise-leads-site&utm_term=<lp2-generica|form-diagnostico|lp-clinicas>&utm_content={{ad.name}}`, destinos /lp2 e /form.
+- `lp.html` e `lp2.html` passaram a gravar `utm_term`, `utm_content` e `gclid` em `leads_rise_hub` (antes só source/medium/campaign; o nome do anúncio se perdia). `/form` (index.html) já gravava tudo.
+- Leads entram no CRM Chronos (repo crm-rise). Ver AGENTS.md de lá.
